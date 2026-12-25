@@ -1,8 +1,19 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><meta name=theme-color content="#101110"><link rel=manifest href="./manifest.webmanifest"><title>SATSTACK • Bitcoin planner</title>
 <style>
 *{box-sizing:border-box;min-width:0}body{background:#101110;color:#f6f5ef;font:15px/1.45 system-ui;margin:0 auto;padding:18px 14px 64px;max-width:860px;color-scheme:dark;font-variant-numeric:tabular-nums}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}header{margin:4px 0 20px}header b{font-size:21px;letter-spacing:1px}b,.orange,output{color:#ffa438}small,label,.muted,p{font-size:13px;color:#b3b8b4}h1,h2,h3,p{margin:0 0 10px}h1{font-size:clamp(28px,7vw,44px);letter-spacing:-1px;line-height:1.2}h2{font-size:19px}h3{font-size:15px}section,details{padding:clamp(14px,4vw,24px);border:1px solid #323632;background:#1a1d1b;border-radius:20px;margin:14px 0}summary{cursor:pointer;font-weight:700}details[open] summary{margin-bottom:15px}button,input,select{font:inherit;font-size:16px;color:#fff;background:#101211;border:1px solid #414741;border-radius:11px;width:100%;padding:10px;min-height:44px;max-width:100%}input,select{display:block;margin-top:5px}input[type=date]{appearance:none;display:flex;align-items:center}button{cursor:pointer;font-weight:650;font-size:14px;background:#292e2a}button:hover{border-color:#ffa438}button.on,.primary{background:#ffa438;border-color:#ffa438;color:#17130e}nav{background:#222522;border-radius:14px;padding:4px}nav button{border:0;background:none}.grid,.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}.stats>div{background:#111412;border-radius:12px;padding:12px;overflow-wrap:anywhere}.stats strong{display:block;font-size:clamp(16px,4.6vw,23px);letter-spacing:-.4px}input[type=range]{padding:0;accent-color:#ffa438;margin:0;cursor:pointer;min-height:32px}.tag{font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:1.4px;color:#bac1ba;margin-bottom:7px}.meter{margin:14px 0 6px;background:#393e38;border-radius:6px;overflow:hidden}.meter div{height:8px;background:#ffa438}svg{display:block;width:100%;overflow:visible}.mint{color:#7fe0c4}.line,.tx{border-top:1px solid #343a35;padding:11px 0}.tx button{width:auto;color:#ffa997}.tight{width:auto;white-space:nowrap}.paths button{display:flex;justify-content:space-between;align-items:center;text-align:left;margin:6px 0;padding:12px;background:#141714}.paths button.active{border-color:#ffa438;background:#2c241a}.paths span:last-child{text-align:right}.paths small{display:block;font-weight:400;font-size:12px}#status:not(:empty){position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#fff2dc;color:#222;padding:12px 18px;border-radius:14px;width:max-content;max-width:90%;z-index:4}#demo{margin-top:12px}#demo button{font-size:12px}#quote{margin:5px 0 14px}#anchors{grid-template-columns:repeat(3,1fr)}[hidden]{display:none!important}footer{text-align:center;color:#a5aaa6;font-size:13px;margin:25px 0}a{color:#ffa438}#hero{background:linear-gradient(120deg,#252218,#191c19 70%)}@media(max-width:370px){.grid,.stats{gap:6px}.stats>div{padding:8px}#anchors{grid-template-columns:repeat(2,1fr)}input,select{padding:7px}body{padding:12px 8px}}
+
+#cycles button{font-size:13px;padding:8px 1px}
+#cycles{display:flex;gap:5px;margin:12px 0}
+#cycleGraph{position:relative}
+#readout div,#dates div{text-align:right;overflow-wrap:anywhere}
+#readout,#dates{font-size:13px}
+#readout .row,#dates .row{display:grid;grid-template-columns:repeat(3,1fr)}
+#readout div:first-child,#dates div:first-child{text-align:left}
+#readout .row,#dates .row{text-align:left}
+#dates .line{margin-top:8px}
+#dates small{font-size:12px}
 </style>
-<header><b>₿ SATSTACK.</b><small>v0.3</small></header>
+<header><b>₿ SATSTACK.</b><small>v0.4</small></header>
 <nav><button id=planTab class=on>Plan ahead</button><button id=stackTab>My stack</button></nav>
 <div id=demo hidden><div class=row><small>Example data · saved locally</small><button class=tight id=clear>Start my stack</button></div></div>
 <div role=status id=status></div>
@@ -22,31 +33,47 @@
 <div id=prices></div><div id=ticks class=row style="margin-bottom:12px"></div>
 <p id=pathNote></p>
 <div id=anchors class=grid hidden></div>
-<h3>Same budget, different paths</h3><p>Tap a path to apply it. Each row shows your BTC on the target date and when you reach your goal.</p>
+<h3>Same budget, different paths</h3><p>Tap a path to apply it. Each row shows your BTC on the target date and your goal date using the selected cycle below.</p>
 <div id=options class=paths></div><div id=compare class=mint></div>
 </section>
-<section><h2>Accumulation</h2><div class="row muted"><span class=mint>━ Actual</span><span class=orange>┄ Projected</span><span>┄ Goal</span></div>
+<section><h2>Accumulation to target</h2><div class="row muted"><span class=mint>━ Actual</span><span class=orange>┄ Projected</span><span>┄ Goal</span></div>
 <div id=chart></div><div class="row muted" id=axis></div>
 <div class=stats><div><small id=inspectDate></small><strong id=inspectBTC></strong></div><div><small>BTC price at purchase</small><strong id=inspectPrice></strong></div></div>
 <input type=range id=inspect min=0 aria-label="Explore scheduled purchases"><p id=inspectText></p>
 <div class=stats><div><small>Scheduled spending</small><strong id=spent></strong></div><div><small>Avg. cost per BTC</small><strong id=avg></strong></div><div><small>Projected value</small><strong id=value></strong></div><div><small>Goal value</small><strong id=goalValue></strong></div></div><p id=held></p></section>
-<section><h2>Milestone dates</h2><div id=milestones></div><small id=after></small></section>
-<details><summary>How the math works</summary><p>Each scheduled buy uses that date’s modeled BTC price. The fee comes out of your budget first, then each purchase rounds down to whole sats. Required contributions round up to the nearest cent that reaches your goal.</p><p>Prices move in straight lines between checkpoints. The presets are examples with no assigned odds. A path can be useful even if its endpoint turns out wrong.</p><p>Projections start today, include the first and last eligible purchase dates and continue after the goal. A past first purchase rolls forward on the same schedule. Log completed buys separately and move the first date forward if you already bought today.</p><p>Average cost covers future buys only, including fees. No taxes, spread, sales or interest are modeled. History uses the opening balance and recorded activity.</p></details>
+<section id=cycleBox><div class=tag id=cycleTag></div>
+<h2>Beyond your target date</h2><p id=cycleIntro></p>
+<div id=cycles><button>Lower price</button><button>Middle</button><button>Higher price</button></div>
+<div id=cycleGraph></div><div id=years class="row muted"></div>
+<input type=range id=cursor min=0 max=240 step=1 value=48 aria-label="Months after target">
+<h3 id=atDate></h3><div id=readout></div>
+<details><summary>Adjust the four-year cycle</summary>
+<div class=grid><label>Peak reference date<input type=date id=peak></label><label>Peak to low (%)<input type=number inputmode=decimal id=drop></label></div>
+<p>Peaks repeat every four years from the reference date. The low comes one year after each peak, followed by a three-year recovery.</p>
+<h3>Growth from peak to peak (%)</h3>
+<div class=grid style="grid-template-columns:repeat(3,1fr)"><label>Lower<input type=number id=low></label><label>Middle<input type=number id=mid></label><label>Higher<input type=number id=high></label></div>
+<p>Enter ordered values from −20 to 150. A growth rate of 30% turns a $100k peak into $130k four years later. A 50% drop takes that first peak to $50k.</p>
+<button id=resetCycle>Reset cycle assumptions</button></details>
+<p id=summaryCycle></p><small>Illustrative scenarios only. These bands have no assigned probabilities. Bitcoin may move outside them or stop following a cycle.</small></section>
+<section><h2>Milestone dates</h2><p id=after></p><div id=dates></div></section>
+<details><summary>How the math works</summary><p>Each scheduled buy uses that date’s modeled BTC price. The fee comes out of your budget first, then each purchase rounds down to whole sats. Required contributions round up to the nearest cent that reaches your goal.</p><p>Through your target, prices move in straight lines between checkpoints. Afterward, prices change at a constant percentage rate within each decline and recovery. The curves are scaled to pass through the chosen target price. A lower price buys more sats per dollar. The presets are examples with no assigned odds. A path can be useful even if its endpoint turns out wrong.</p><p>Projections start today, include the first and last eligible purchase dates and continue after the goal. A past first purchase rolls forward on the same schedule. Log completed buys separately and move the first date forward if you already bought today.</p><p>Average cost covers future buys only, including fees. No taxes, spread, sales or interest are modeled. History uses the opening balance and recorded activity.</p></details>
 </main>
 <main id=stack hidden><section><div class=tag>Your stack</div><h1 class=orange id=sats></h1><div id=balance></div><div class=stats><div><small>Net sats · 30 days</small><strong id=month></strong></div><div><small>Sats to goal</small><strong id=remaining></strong></div></div>
 <form id=settings><label>Opening BTC balance<input id=opening type=number min=0 step=.00000001 inputmode=decimal required></label><p>Exclude buys and sales already in your activity.</p><button class=primary>Save balance</button></form></section>
 <section><h2>Log activity</h2><form id=activity><div class=grid><label>Activity<select id=kind><option value=buy>Buy / add</option><option value=sell>Sell / remove</option></select></label><label>Date<input type=date required id=date></label><label>Actual sats<input type=number min=1 required inputmode=numeric id=amount></label><label>USD (optional)<input type=number min=0 step=any inputmode=decimal id=usd></label></div><button class=primary>Record activity</button></form><small>Skip transfers between your wallets.</small></section>
 <section><h2>Activity history</h2><div id=history></div></section>
-<section><h2>Local backup</h2><p>Stored in this browser. Export before switching devices or clearing site data. Backups contain your balances and activity.</p><button id=export>Export backup (JSON)</button><br><br><label>Restore v0.2 or v0.3 backup<input type=file accept=".json,application/json" id=import></label></section></main>
+<section><h2>Local backup</h2><p>Stored in this browser. Export before switching devices or clearing site data. Backups contain your balances and activity.</p><button id=export>Export backup (JSON)</button><br><br><label>Restore v0.2, v0.3 or v0.4 backup<input type=file accept=".json,application/json" id=import></label></section></main>
 <footer>Stack sats. Track progress. Think in decades.</footer>
 <script>
 'use strict';const $=id=>document.getElementById(id),key='satstack-v1',fresh=()=>({opening:0,goal:100000000,price:75000,weekly:50,deadline:"",tx:[]});let state=fresh();const fmt=n=>Number(n).toLocaleString('en-US'),money=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}),btc=n=>(n/1e8).toFixed(8).replace(/0+$/,'').replace(/\.$/,'')||'0';const today=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};function baseValid(s){return s&&Number.isSafeInteger(s.opening)&&s.opening>=0&&Number.isSafeInteger(s.goal)&&s.goal>0&&Number.isFinite(s.price)&&s.price>0&&Number.isFinite(s.weekly)&&s.weekly>=0&&Array.isArray(s.tx)&&s.tx.every(t=>t&&['buy','sell'].includes(t.kind)&&Number.isSafeInteger(t.sats)&&t.sats>0&&typeof t.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t.date)&&(t.usd===null||Number.isFinite(t.usd)&&t.usd>=0))&&total(s)>=0&&Number.isSafeInteger(total(s))}function total(s=state){return s.opening+s.tx.reduce((n,t)=>n+(t.kind==='buy'?t.sats:-t.sats),0)}
 function historyRows(){let h=$('history');h.replaceChildren();if(!state.tx.length){h.textContent='No activity yet.';return}state.tx.map((t,i)=>({t,i})).sort((a,b)=>b.t.date.localeCompare(a.t.date)||b.i-a.i).forEach(({t,i})=>{let row=document.createElement('div');row.className='row tx';let info=document.createElement('div');let a=document.createElement('strong');a.textContent=(t.kind==='buy'?'+':'−')+fmt(t.sats)+' sats';let b=document.createElement('div');b.className='muted';b.textContent=t.date+(t.usd===null?'':' · $'+t.usd.toFixed(2));info.append(a,b);let del=document.createElement('button');del.className='danger';del.textContent='Delete';del.onclick=()=>{let next={...state,tx:state.tx.filter((_,j)=>i!==j)};if(!valid(next))return alert('Cannot delete: balance would become negative.');state=next;save('Activity deleted.')};row.append(info,del);h.append(row)})} 
 $('activity').onsubmit=e=>{e.preventDefault();let t={kind:$('kind').value,date:$('date').value,sats:Number($('amount').value),usd:$('usd').value===''?null:Number($('usd').value)};let next={...state,tx:[...state.tx,t]};if(!valid(next)||t.date>today())return alert('Invalid activity or insufficient sats.');state=next;save('Activity recorded.');$('amount').value='';$('usd').value=''};
 $('export').onclick=()=>{let u=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='satstack-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};$('import').onchange=async e=>{try{let next=JSON.parse(await e.target.files[0].text());if(!valid(next))throw Error();if(!confirm('Replace current SATSTACK data?'))return;state=upgrade(next);loadFields();save('Backup restored.')}catch(err){alert('Could not restore backup.')}finally{e.target.value=''}};
-const day=s=>Date.parse(s+'T00:00:00Z')/86400000,iso=d=>new Date(d*86400000).toISOString().slice(0,10),D=()=>day(today()),dateFmt=d=>new Date(d*86400000).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}),cash=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'}),paths=['Dip first','Steady move','Early rally','Custom','Flat reference'],dateOK=s=>typeof s==='string'&&Number.isInteger(day(s))&&iso(day(s))===s,positive=x=>Number.isFinite(x)&&x>0&&x<=1e12;
-function valid(s){return baseValid(s)&&s.tx.every(t=>dateOK(t.date))&&positive(s.price)&&(!s.version||(s.version===3&&[7,14].includes(s.freq)&&dateOK(s.first)&&dateOK(s.deadline)&&positive(s.future)&&Number.isFinite(s.fee)&&s.fee>=0&&s.fee<100&&Number.isInteger(s.path)&&paths[s.path]&&Array.isArray(s.anchors)&&s.anchors.length===3&&s.anchors.every(positive)))}
-function upgrade(s){if(s.version===3)return s;return {...s,version:3,first:today(),deadline:dateOK(s.deadline)&&day(s.deadline)>D()?s.deadline:iso(D()+364),freq:14,fee:0,future:s.price*2,path:1,anchors:[.8,1.1,1.5].map(x=>Math.round(x*s.price)||1)}}
+const day=s=>Date.parse(s+'T00:00:00Z')/86400000,iso=d=>new Date(d*86400000).toISOString().slice(0,10),D=()=>day(today()),dateFmt=d=>new Date(d*86400000).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}),cash=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'}),paths=['Dip first','Steady move','Early rally','Custom','Flat to target'],dateOK=s=>typeof s==='string'&&Number.isInteger(day(s))&&iso(day(s))===s,positive=x=>Number.isFinite(x)&&x>0&&x<=1e12;
+const defaults={peak:'2029-10-01',drop:50,low:0,mid:30,high:70,band:1},names=['Lower','Middle','Higher'],colors=['#7fe0c4','#ffa438','#b9abff'];
+function good(c){return c&&dateOK(c.peak)&&c.peak>='2000-01-01'&&c.peak<='2100-12-31'&&[c.low,c.mid,c.high,c.drop].every(Number.isFinite)&&c.low>=-20&&c.high<=150&&c.low<=c.mid&&c.mid<=c.high&&c.drop>=25&&c.drop<=90&&[0,1,2].includes(c.band)}
+function valid(s){return baseValid(s)&&(s.cycle===undefined||good(s.cycle))&&s.tx.every(t=>dateOK(t.date))&&positive(s.price)&&(!s.version||(s.version===3&&[7,14].includes(s.freq)&&dateOK(s.first)&&dateOK(s.deadline)&&positive(s.future)&&Number.isFinite(s.fee)&&s.fee>=0&&s.fee<100&&Number.isInteger(s.path)&&paths[s.path]&&Array.isArray(s.anchors)&&s.anchors.length===3&&s.anchors.every(positive)))}
+function upgrade(s){s.cycle={...defaults,...s.cycle};if(s.version===3)return s;return {...s,version:3,first:today(),deadline:dateOK(s.deadline)&&day(s.deadline)>D()?s.deadline:iso(D()+364),freq:14,fee:0,future:s.price*2,path:1,anchors:[.8,1.1,1.5].map(x=>Math.round(x*s.price)||1)}}
 let timer,blocked=false;
 function notice(t){clearTimeout(timer);$('status').textContent=t;timer=setTimeout(()=>$('status').textContent='',3400)}
 function save(msg){if(!valid(state))throw Error('Invalid data');try{if(blocked)throw Error();localStorage.setItem(key,JSON.stringify(state));if(msg)notice(msg)}catch{notice('Local save unavailable. Export a backup before closing.')}render()}
@@ -56,7 +83,7 @@ $('clear').onclick=()=>{if(!confirm('Clear the example balance and activity? You
 $('settings').onsubmit=e=>{e.preventDefault();let next={...state,opening:Math.round(1e8*+$('opening').value),demo:false};if(!valid(next))return alert('Check opening balance. Your stack must stay nonnegative.');state=next;save('Balance saved.');tab(true)}
 $('anchors').innerHTML=[25,50,75].map((v,i)=>'<label>'+v+'% through ($)<input type=number inputmode=decimal id=a'+i+'></label>').join('')
 const fields=['first','deadline','price','future','fee','freq','goal','budget','a0','a1','a2'];
-function loadFields(){for(let id of fields)$(id).value=id==='goal'?btc(state.goal):id==='budget'?+(state.weekly*state.freq/7).toFixed(2):id[0]==='a'?state.anchors[+id[1]]:state[id];$('opening').value=btc(state.opening);$('date').value=$('date').max=today();$('deadline').min=iso(D()+1);$('deadline').max=iso(D()+10958)}
+function loadFields(){cycleFields();for(let id of fields)$(id).value=id==='goal'?btc(state.goal):id==='budget'?+(state.weekly*state.freq/7).toFixed(2):id[0]==='a'?state.anchors[+id[1]]:state[id];$('opening').value=btc(state.opening);$('date').value=$('date').max=today();$('deadline').min=iso(D()+1);$('deadline').max=iso(D()+10958)}
 for(let id of fields)$(id).onchange=()=>{
  let raw=$(id).value,v=+raw,s={...state,anchors:[...state.anchors]};
  if(!raw||id==='budget'&&v>1e10)return reset();
@@ -76,25 +103,57 @@ $('live').onclick=async()=>{
  try{let r=await fetch('https://api.coinbase.com/v2/prices/BTC-USD/spot',{cache:'no-store',referrerPolicy:'no-referrer',signal:ctrl.signal});let q=(await r.json()).data;if(!r.ok||q.base!=='BTC'||q.currency!=='USD'||!positive(+q.amount))throw Error();if(old!==state)return notice('Settings changed. Refresh the quote again.');state.price=+q.amount;state.quote=Date.now();$('price').value=state.price;save('Starting price updated.')}
  catch{notice('Quote unavailable. Your starting price is unchanged.')}finally{clearTimeout(timeout);button.disabled=false;button.textContent='Use live price ↻'}
 }
+const controls=['peak','drop','low','mid','high'];
+function cycleFields(){for(let key of controls)$(key).value=state.cycle[key]}
+for(let key of controls)$(key).onchange=()=>{
+ let raw=$(key).value,c={...state.cycle,[key]:key==='peak'?raw:+raw};
+ if(!raw||!good(c)){cycleFields();return notice('Use a 25–90% drop, a 2000–2100 date and ordered growth rates from −20 to 150%.')}
+ state.cycle=c;save()
+}
+$('resetCycle').onclick=()=>{state.cycle={...defaults};cycleFields();save('Cycle reset.')};
+[...$('cycles').children].forEach((el,b)=>el.onclick=()=>{state.cycle.band=b;save()});
+function shift(d,m){let t=new Date(d*86400000),y=t.getUTCFullYear(),n=t.getUTCMonth()+m;
+ return Math.min(Date.UTC(y,n,t.getUTCDate()),Date.UTC(y,n+1,0))/86400000}
 function schedule(){
  let s=state,start=D(),target=Math.max(start+1,day(s.deadline)),span=target-start,step=s.freq,first=day(s.first);
  first+=Math.max(0,Math.ceil((start-first)/step))*step;
  let N=Math.max(0,Math.floor((target-first)/step)+1),budget=Math.round(s.weekly*step/7*100),n=total(),left=Math.max(0,s.goal-n),factor=1e6*(1-s.fee/100);
+ const c=s.cycle,ref=day(c.peak),limit=shift(target,240),rates=[c.low,c.mid,c.high].map(x=>Math.log1p(x/100)),trough=Math.log1p(-c.drop/100);
+ function wave(d,b){
+ let j=Math.floor((d-ref)/1460.97);
+ if(shift(ref,j*48)>d)j--;
+ if(shift(ref,(j+1)*48)<=d)j++;
+ let a=shift(ref,j*48),l=shift(ref,j*48+12),z=shift(ref,j*48+48);
+ return j*rates[b]+(d<=l?trough*(d-a)/(l-a):trough+(rates[b]-trough)*(d-l)/(z-l))
+ }
+ const offsets=rates.map((_,b)=>wave(target,b));
  function model(k){
  let p=s.price,f=s.future,points=[[p,p*.65,p,(p+f)/2,f],[p,f],[p,Math.max(p,f)*1.25,f*.95,f*1.05,f],[p,...s.anchors,f],[p,p]][k];
- function price(d){let r=Math.min(1,Math.max(0,(d-start)/span))*(points.length-1),i=Math.min(points.length-2,Math.floor(r));return points[i]+(points[i+1]-points[i])*(r-i)}
+ function price(d,b=c.band){if(d>target)return points.at(-1)*Math.exp(wave(d,b)-offsets[b]);let r=Math.min(1,Math.max(0,(d-start)/span))*(points.length-1),i=Math.min(points.length-2,Math.floor(r));return points[i]+(points[i+1]-points[i])*(r-i)}
  let buys=[],balance=n;
  for(let j=0;j<N;j++){let d=first+j*step,q=price(d),add=Math.floor(budget*factor/q);balance+=add;buys.push({d,q,add,balance})}
- function hit(goal){
+ const tails=[];
+ function tail(b){
+ if(tails[b])return tails[b];
+ let arr=[],v=balance;
+ for(let d=first+N*step;d<=limit;d+=step){v+=Math.floor(budget*factor/price(d,b));arr.push(v)}
+ return tails[b]=arr
+ }
+ function stackAt(d,b){
+ let count=Math.max(0,Math.floor((Math.min(d,limit)-first)/step)+1);
+ return count<=N?(count?buys[count-1].balance:n):tail(b)[count-N-1]
+ }
+ function hit(goal,b=c.band){
  if(n>=goal)return 0;
  let i=buys.findIndex(x=>x.balance>=goal);if(i>=0)return i+1;
- let add=Math.floor(budget*factor/price(target));return add?N+Math.ceil((goal-balance)/add):Infinity
+ if(!budget)return Infinity;
+ let idx=tail(b).findIndex(v=>v>=goal);return idx<0?Infinity:N+idx+1
  }
  function required(){if(!left)return 0;if(!N)return null;
  let lo=0,hi=Math.ceil((left/N+1)*Math.max(...points)/factor)+1;
  if(!Number.isSafeInteger(hi))return null;
  while(lo<hi){let mid=lo+Math.floor((hi-lo)/2),sum=buys.reduce((a,x)=>a+Math.floor(mid*factor/x.q),0);if(sum>=left)hi=mid;else lo=mid+1}return lo}
- return {points,price,buys,balance,hit,required,k,last:price(target)}
+ return {points,price,stackAt,limit,buys,balance,hit,required,k,last:price(target)}
  }
  let models=paths.map((_,k)=>model(k));return {start,target,first,step,N,budget,n,left,models,m:models[s.path],when:i=>first+(i-1)*step}
 }
@@ -111,14 +170,14 @@ function render(){
  let s=state; $('demo').hidden=!s.demo;
  if(!$('stack').hidden){put('sats',fmt(total())+' sats');put('balance',btc(total())+' BTC · '+money(total()/1e8*s.price));put('remaining',fmt(Math.max(0,s.goal-total())));put('month',fmt(s.tx.reduce((a,t)=>a+(day(t.date)>=D()-29&&day(t.date)<=D()?(t.kind==='buy'?1:-1)*t.sats:0),0)));historyRows();return}
  if(day(s.deadline)<=D()){s.deadline=iso(D()+364);$('deadline').value=s.deadline;notice('Past target moved forward 52 weeks.')}
- let {start,target,first,step,N,budget,n,left,models,m,when}=schedule(),i=m.hit(s.goal),req=m.required(),unit=step===14?'paycheck':'buy',eta=j=>!j?'Reached':!isFinite(j)?'No purchases':when(j)>start+36525?'Over 100 years':dateFmt(when(j)),label=j=>j+' '+unit+(j===1?'':'s');
- put('title',paths[s.path]+'  /  '+btc(s.goal)+' BTC goal');put('result',!i?'Goal reached':isFinite(i)&&i<10000?label(i)+' to go':eta(i));put('eta',i&&isFinite(i)?'Projected '+eta(i)+(i>N?' · after target':' · on time'):'');$('progress').style.width=Math.min(100,n/s.goal*100)+'%';put('now',btc(n)+' BTC today');put('goalText',(100*n/s.goal).toFixed(1)+'% complete');put('by','By '+dateFmt(target));put('end',btc(m.balance)+' BTC');put('per','Needed per '+unit);put('need',req===null?'—':cash(req/100));put('gap',!N?'No buys before the deadline. Check your first purchase date.':!left?'Your current stack covers this goal.':req===null?'Outside calculation range':req>budget?cash((req-budget)/100)+' more per '+unit+' to reach the target.':fmt(m.balance-s.goal)+' sats above the target at this pace.');
+ let {start,target,first,step,N,budget,n,left,models,m,when}=schedule(),i=m.hit(s.goal),req=m.required(),unit=step===14?'paycheck':'buy',eta=j=>!j?'Reached':!isFinite(j)?(budget?'Unreached':'No purchases'):when(j)>start+36525?'Over 100 years':dateFmt(when(j)),label=j=>j+' '+unit+(j===1?'':'s');
+ put('title',paths[s.path]+' · '+names[s.cycle.band]+' cycle / '+btc(s.goal)+' BTC goal');put('result',!i?'Goal reached':isFinite(i)&&i<10000?label(i)+' to go':eta(i));put('eta',i&&isFinite(i)?'Projected '+eta(i)+(i>N?' · after target':' · on time'):'');$('progress').style.width=Math.min(100,n/s.goal*100)+'%';put('now',btc(n)+' BTC today');put('goalText',(100*n/s.goal).toFixed(1)+'% complete');put('by','By '+dateFmt(target));put('end',btc(m.balance)+' BTC');put('per','Needed per '+unit);put('need',req===null?'—':cash(req/100));put('gap',!N?'No buys before the deadline. Check your first purchase date.':!left?'Your current stack covers this goal.':req===null?'Outside calculation range':req>budget?cash((req-budget)/100)+' more per '+unit+' to reach the target.':fmt(m.balance-s.goal)+' sats above the target at this pace.');
  put('unit',step===14?'Per paycheck':'Per week');put('count',label(N)+' by target · '+cash(budget/100)+' each');put('quote',s.quote?'Coinbase snapshot · '+new Date(s.quote).toLocaleString():'Manual price · tap above for a Coinbase snapshot.');put('last',money(s.future));$('slider').value=s.future;
  let pts=m.points;plot('prices',[[pts.map((v,i)=>[i/(pts.length-1),v]),'#ffa438']],Math.min(...pts)*.95,Math.max(...pts)*1.05);
  $('ticks').innerHTML=[0,.25,.5,.75,1].map(r=>{let d=start+r*(target-start);return '<div style="text-align:center;font-size:12px"><small>'+new Date(d*86400000).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})+'</small><br>'+new Intl.NumberFormat('en-US',{notation:'compact',style:'currency',currency:'USD',maximumFractionDigits:1}).format(m.price(d))+'</div>'}).join('');
- put('pathNote',['Down 35% at ¼, back to start halfway, then to target.','Moves evenly from start to target.','At ¼, peaks 25% above the higher endpoint. Then 95% and 105% of target at ½ and ¾.','Edit prices at each quarter of your timeline.','Holds the starting price and ignores the target price.'][s.path]+' Range '+money(Math.min(...pts))+' – '+money(Math.max(...pts))+'.');
+ put('pathNote',['Down 35% at ¼, back to start halfway, then to target.','Moves evenly from start to target.','At ¼, peaks 25% above the higher endpoint. Then 95% and 105% of target at ½ and ¾.','Edit prices at each quarter of your timeline.','Keeps today’s price until the target date. Cycles follow.'][s.path]+' Range '+money(Math.min(...pts))+' – '+money(Math.max(...pts))+'.');
  $('anchors').hidden=s.path!==3;
- $('options').replaceChildren(...models.map(x=>{let b=document.createElement('button');b.className=x===m?'active':'';b.setAttribute('aria-pressed',x===m);b.innerHTML='<span>'+paths[x.k]+'<small>Ends at '+money(x.last)+'</small></span><span>'+btc(x.balance)+' BTC<small>'+eta(x.hit(s.goal))+'</small></span>';b.onclick=()=>{state.path=x.k;save()};return b}));
+ $('options').replaceChildren(...models.map(x=>{let b=document.createElement('button');b.className=x===m?'active':'';b.setAttribute('aria-pressed',x===m);b.innerHTML='<span>'+paths[x.k]+'<small>Target price '+money(x.last)+'</small></span><span>'+btc(x.balance)+' BTC<small>'+eta(x.hit(s.goal))+'</small></span>';b.onclick=()=>{state.path=x.k;save()};return b}));
  let diff=models[0].balance-models[2].balance;put('compare',fmt(Math.abs(diff))+' sats separate the dip and early rally at the same ending price.');
  let hist=[],v=s.opening,dates=[...s.tx].sort((a,b)=>a.date.localeCompare(b.date)),from=dates.length?Math.min(day(dates[0].date)-1,start):start,X=d=>(d-from)/(target-from);
  hist.push([0,v]);for(let t of dates){let x=X(Math.min(day(t.date),start));hist.push([x,v]);v+=t.kind==='buy'?t.sats:-t.sats;hist.push([x,v])}hist.push([X(start),n]);
@@ -128,10 +187,26 @@ function render(){
  let vals=hist.map(p=>p[1]).concat([s.goal,m.balance]);plot('chart',[[[[0,s.goal],[1,s.goal]],'#979d97','3 6'],[proj,'#ffa438','6 4'],[hist,'#7fe0c4']],Math.min(...vals),Math.max(...vals),[X(t.d),t.balance]);put('inspectDate',dateFmt(t.d));put('inspectBTC',btc(t.balance)+' BTC');put('inspectPrice',cash(t.q));put('inspectText',j?'Buy '+j+' of '+N+' · +'+fmt(t.add)+' sats · '+cash(j*budget/100)+' spent so far.':'Today · slide to explore each future buy.')};$('inspect').oninput();
  $('axis').innerHTML='<span>'+dateFmt(from)+'</span><span>'+dateFmt(target)+'</span>';
  let spend=N*budget/100;put('spent',cash(spend));put('avg',m.balance>n?money(spend*1e8/(m.balance-n)):'—');put('value',money(m.balance*m.last/1e8));put('goalValue',money(s.goal*m.last/1e8));put('held','Today’s stack alone at '+money(m.last)+' per BTC would be worth '+money(n*m.last/1e8)+'.');
- $('milestones').innerHTML=[...new Set([3e7,4e7,5e7,1e8,s.goal])].sort((a,b)=>a-b).map(g=>{let j=m.hit(g);return '<div class="line row"><strong class="'+(g===s.goal?'orange':'')+'">'+btc(g)+' BTC</strong><span style="text-align:right">'+eta(j)+(j&&isFinite(j)&&j<10000?'<br><small>'+label(j)+'</small>':'')+'</span></div>'}).join('');
- put('after','After '+dateFmt(target)+', the model holds BTC at '+money(m.last)+' and continues the same purchases.')
+ let c=s.cycle;
+ put('cycleTag','4-year cycles · 20-year outlook');
+ put('cycleIntro','All three paths start at '+money(m.last)+' on '+dateFmt(target)+'. Pick one to update the countdown above. Slide through time to compare your stack.');
+ [...$('cycles').children].forEach((el,b)=>{el.classList.toggle('on',c.band===b);el.setAttribute('aria-pressed',c.band===b)});
+ let series=colors.map((color,b)=>[Array.from({length:241},(_,i)=>[i/240,m.price(shift(target,i),b)]),color,b===c.band?'':'4 5']);
+ let top=Math.max(...series.flatMap(x=>x[0].map(p=>p[1])));
+ $('years').innerHTML=[0,4,8,12,16,20].map(y=>'<span>'+iso(shift(target,y*12)).slice(0,4)+'</span>').join('');
+ $('cursor').oninput=()=>{
+ let mo=+$('cursor').value,d=shift(target,mo);
+ plot('cycleGraph',series,0,top,[mo/240,m.price(d)]);
+ put('atDate',dateFmt(d));
+ $('readout').innerHTML='<div class="row muted"><div>Path</div><div>BTC price</div><div>Stack (BTC)</div></div>'+names.map((name,b)=>'<div class="row line"><div style="color:'+colors[b]+'">'+name+'</div><div>'+money(m.price(d,b))+'</div><div>'+btc(m.stackAt(d,b))+'</div></div>').join('')
+ };$('cursor').oninput();
+ put('summaryCycle','Peak reference '+dateFmt(day(c.peak))+' · '+c.drop+'% drop · '+[c.low,c.mid,c.high].join('% / ')+'% growth per four years.');
+ put('after','Same '+cash(budget/100)+' every '+(step===14?'two weeks':'week')+' through '+dateFmt(m.limit)+'. Dates depend on the price path. “Unreached” means the goal was not reached in the simulation.');
+ $('dates').innerHTML=[...new Set([3e7,4e7,5e7,1e8,s.goal])].sort((a,b)=>a-b).map(g=>{
+ let j=m.hit(g);return '<div class="line row"><strong class="'+(g===s.goal?'orange':'')+'">'+btc(g)+' BTC</strong><span>'+ (j&&isFinite(j)?label(j)+' · '+names[c.band]:'')+'</span></div><div class=row>'+names.map((name,b)=>'<div style="text-align:left"><small style="color:'+colors[b]+'">'+name+'</small><br>'+eta(m.hit(g,b))+'</div>').join('')+'</div>'}).join('')
+
 }
 try{let raw=localStorage.getItem(key);if(raw===null)state=upgrade({...fresh(),opening:28e6,goal:50e6,price:50000,weekly:125,demo:true});else{let s=JSON.parse(raw);if(!valid(s))throw Error();state=upgrade(s)}}catch{blocked=true;state=upgrade(fresh());alert('Browser data unavailable or invalid. Existing data will not be overwritten. Export changes before closing.')}
-loadFields();render();window.addEventListener('resize',()=>{if(!$('plan').hidden)$('inspect').oninput()});
+loadFields();render();window.addEventListener('resize',()=>{if(!$('plan').hidden){$('inspect').oninput();$('cursor').oninput()}});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></html>
